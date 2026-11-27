@@ -110,6 +110,25 @@
       .next-up .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--turf); flex: none; }
       .next-up b { color: var(--ink); }
 
+      /* ---------- lifetime (cumulative, 1000-yen plan) ---------- */
+      .lifetime {
+        margin-top: 14px; background: var(--surface); border: 1px solid var(--line);
+        border-radius: 12px; box-shadow: var(--shadow); padding: 12px 12px 10px;
+      }
+      .lifetime-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+      .lifetime-head .lt-title { font-size: 13px; font-weight: 900; }
+      .lifetime-head .lt-title small { font-size: 11.5px; font-weight: 500; color: var(--ink-2); margin-left: 6px; }
+      .lifetime-head .lt-badge { font-size: 11px; font-weight: 700; color: var(--turf-deep); background: var(--turf-soft); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+      .lifetime-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+      .lt-stat { background: var(--surface-2); border-radius: 10px; padding: 8px 10px; }
+      .lt-stat .k { font-size: 11px; color: var(--ink-3); font-weight: 500; }
+      .lt-stat .v { font-size: 21px; font-weight: 900; line-height: 1.25; }
+      .lt-stat .v small { font-size: 12px; color: var(--ink-2); font-weight: 500; }
+      .lt-stat .v.plus { color: var(--hit); }
+      .lt-stat .v.minus { color: var(--miss); }
+      .lifetime-note { font-size: 12px; color: var(--ink-3); margin: 8px 2px 0; }
+      @media (max-width: 560px) { .lifetime-grid { grid-template-columns: repeat(2, 1fr); } }
+
       /* ---------- tabs ---------- */
       .tabbar {
         position: sticky; top: 0; z-index: 20;
@@ -336,7 +355,7 @@
     <div class="wrap">
       <header class="lead">
         <h1>競馬予想 全レース</h1>
-        <p class="sub">中央競馬（JRA）全レース予想 — 2026年11月28日（土）・29日（日）・30日（月）／ 28・29日は東京・京都、30日は東京のみ（再編競馬）</p>
+        <p class="sub">中央競馬（JRA）全レース予想 — 表示は今週分のみ／ 2026年11月28日（土）・29日（日）・30日（月）／ 28・29日は東京・京都、30日は東京のみ（再編競馬）</p>
         <div class="spec-strip">
           <span>予想は<b>各レース発走の約30分前</b>に公開</span>
           <span>買い目は<b>500円予想・1,000円予想</b>の2プラン</span>
@@ -344,6 +363,15 @@
           <span>券種は<b>ワイド・馬連・三連複</b>中心</span>
           <span>予想方法 <b>v1（全頭スコア＋季節係数）</b> 適用中</span>
           <span>結果と的中判定も<b>プランごと</b>にレース後に掲載</span>
+          <span>表示は<b>その週の分だけ</b>。前週の予想は残さず、<b>金曜18:00</b>に翌週分へ切り替え</span>
+        </div>
+        <div class="lifetime" id="lifetimeSection">
+          <div class="lifetime-head">
+            <span class="lt-title">生涯成績<small>全レースに1,000円予想でかけ続けた場合</small></span>
+            <span class="lt-badge">週をまたいで累計</span>
+          </div>
+          <div class="lifetime-grid" id="lifetimeSummary"></div>
+          <p class="lifetime-note" id="lifetimeNote"></p>
         </div>
         <p class="summary-cap" id="summaryCap"></p>
         <div class="day-summary" id="daySummary"></div>
@@ -363,7 +391,7 @@
         <div id="methodBody"><p class="empty">予想方法は後日ここに追加されます。追加された方法は、その後に予想するレースから適用されます。</p></div>
       </section>
 
-      <footer class="note">発走時刻・番組はJRA公式発表に基づきます（11/28・29日分は2026年11月27日確認、11/30分は11月28日確認）。11/30（月）は2月の降雪中止分をきっかけとする再編競馬（5回東京9日・東京のみ12レース）です。天候等により変更になる場合があります。予想方法 v1 は2026年11月28日に追加され、追加後に公開する予想から適用されます（公開済みの予想は当時のまま残します）。買い目は全レース500円・1,000円の2プラン、GⅠのみ2,000円プランも追加します。集計の回収率は1,000円予想ベースです。</footer>
+      <footer class="note">発走時刻・番組はJRA公式発表に基づきます（11/28・29日分は2026年11月27日確認、11/30分は11月28日確認）。11/30（月）は2月の降雪中止分をきっかけとする再編競馬（5回東京9日・東京のみ12レース）です。天候等により変更になる場合があります。予想方法 v1 は2026年11月28日に追加され、追加後に公開する予想から適用されます。買い目は全レース500円・1,000円の2プラン、GⅠのみ2,000円プランも追加します。表示する予想はその週の分だけです。前週の予想・結果の明細は金曜18:00の切り替えで表示から外し、1,000円予想ベースの投資額・払戻・的中数だけを生涯成績に加算して引き継ぎます（500円予想とGⅠの2,000円予想は生涯成績には含めません）。金曜18:00までは前週の予想がそのまま見られます。</footer>
     </div>
 
     <script>
@@ -390,6 +418,35 @@
              hit:true, returned:1230,  // 集計用: 1000円プラン基準（下記 planResults と一致させる）
              planResults:[{label:"500円", hit:true, returned:800},{label:"1000円", hit:true, returned:1230},{label:"2000円", hit:false, returned:0}] }
          ========================================================= */
+      /* =========================================================
+         週次運用（2026-11-28 決定）
+         - このページに表示する予想・結果は「その週の分だけ」。
+         - 切り替えは金曜 18:00。それまでは前週の予想がそのまま見られる。
+           金曜 18:00 以降は、その週末の分に切り替える。
+         - 切り替え手順（更新担当）:
+           1) 現 DAYS の全レースについて 1,000円予想ベースの確定分
+              （確定レース数・的中数・投資額・払戻額）を集計し、
+              下記 LIFETIME_ARCHIVE に加算して weeks に1行記録する。
+           2) DAYS / PREDICTIONS / RESULTS を新しい週の番組・空の予想で
+              置き換え、WEEK.label と WEEK.nextCutoff を更新する。
+           前週の予想明細は残さない。残るのは生涯成績の数字だけ。
+         ========================================================= */
+      var WEEK = {
+        label: "2026年11月28日（土）〜30日（月）",
+        /* この週の表示が終わる切り替え時刻：次の金曜 18:00 */
+        nextCutoff: "2026-12-04T18:00:00+09:00",
+        nextCutoffLabel: "12/4（金）18:00"
+      };
+      /* 過去週の累計（1,000円予想ベースのみ）。切り替えのたびに加算する。
+         races=結果が確定したレース数 / hits=1000円予想の的中数
+         invested=投資額合計 / returned=払戻額合計 */
+      var LIFETIME_ARCHIVE = {
+        races: 0, hits: 0, invested: 0, returned: 0,
+        weeks: [
+          /* 例: { label:"2026年11月28日〜30日", races:60, hits:0, invested:0, returned:0 } */
+        ]
+      };
+
       var DAYS = [
         {
           id: "1128", label: "11/28", dow: "土",
@@ -541,8 +598,9 @@
       function keyOf(dayId, venueId, r) { return dayId + "-" + venueId + "-" + r; }
 
       function toDate(dayId, timeStr) {
+        /* dayId は "MMDD" 形式（例 "1128"=11/28, "1205"=12/5）。月も dayId から読むので翌月・翌週の番組でもそのまま使える */
         var p = timeStr.split(":");
-        var d = new Date(2026, 10, parseInt(dayId.slice(2), 10), parseInt(p[0], 10), parseInt(p[1], 10), 0, 0);
+        var d = new Date(2026, parseInt(dayId.slice(0, 2), 10) - 1, parseInt(dayId.slice(2), 10), parseInt(p[0], 10), parseInt(p[1], 10), 0, 0);
         return d;
       }
       function publishTime(race, dayId) {
@@ -613,6 +671,40 @@
         return { total: total, pred: pred, done: done, hit: hit, invested: invested, returned: returned };
       }
 
+      /* 生涯成績：過去週のアーカイブ ＋ 今週の確定分（どちらも1,000円予想ベースのみ）。
+         今週分は結果が確定したレースだけが invested / returned に入る（dayCounts の仕様）。 */
+      function lifetimeCounts() {
+        var races = LIFETIME_ARCHIVE.races || 0;
+        var hits = LIFETIME_ARCHIVE.hits || 0;
+        var invested = LIFETIME_ARCHIVE.invested || 0;
+        var returned = LIFETIME_ARCHIVE.returned || 0;
+        DAYS.forEach(function (d) {
+          var c = dayCounts(d);
+          races += c.done; hits += c.hit; invested += c.invested; returned += c.returned;
+        });
+        return { races: races, hits: hits, invested: invested, returned: returned, balance: returned - invested };
+      }
+
+      function renderLifetime() {
+        var lt = lifetimeCounts();
+        var el = document.getElementById("lifetimeSummary");
+        var noteEl = document.getElementById("lifetimeNote");
+        if (!el) return;
+        var rate = lt.invested > 0 ? (Math.round(lt.returned / lt.invested * 1000) / 10).toFixed(1) + "%" : "—";
+        var bal = lt.races > 0
+          ? (lt.balance > 0 ? "+" : lt.balance < 0 ? "−" : "±") + yen(Math.abs(lt.balance)).replace("円", "") + '<small> 円</small>'
+          : "—";
+        var balCls = lt.races === 0 ? "" : (lt.balance > 0 ? " plus" : (lt.balance < 0 ? " minus" : ""));
+        el.innerHTML =
+          '<div class="lt-stat"><div class="k">生涯収支（1,000円予想）</div><div class="v num' + balCls + '">' + bal + '</div></div>' +
+          '<div class="lt-stat"><div class="k">生涯回収率</div><div class="v num">' + rate + '</div></div>' +
+          '<div class="lt-stat"><div class="k">投資額 ／ 払戻額</div><div class="v num" style="font-size:16px;line-height:1.5">' + yen(lt.invested) + '<small> ／ </small>' + yen(lt.returned) + '</div></div>' +
+          '<div class="lt-stat"><div class="k">対象レース ／ 的中</div><div class="v num">' + lt.races + '<small> レース ／ </small>' + lt.hits + '<small> 的中</small></div></div>';
+        var pastWeeks = (LIFETIME_ARCHIVE.weeks || []).length;
+        var pastTxt = pastWeeks > 0 ? "過去" + pastWeeks + "週分（" + (LIFETIME_ARCHIVE.races || 0) + "レース）＋今週の確定分です。" : "まだ過去週の加算はありません。今週（" + WEEK.label + "）の結果が確定するたびにここへ積み上がります。";
+        noteEl.textContent = pastTxt + "前週の予想明細は金曜18:00の切り替えで表示から外れ、数字だけがここに残ります。次回の切り替えは " + WEEK.nextCutoffLabel + " で、その週末の予想に替わります。";
+      }
+
       function renderTabs() {
         dateTabsEl.innerHTML = "";
         DAYS.forEach(function (day, i) {
@@ -646,7 +738,7 @@
         var c = dayCounts(day);
         var rate = c.invested > 0 && c.done > 0 ? Math.round(c.returned / c.invested * 100) + "%" : "—";
         var allTotal = DAYS.reduce(function (s, d) { return s + dayCounts(d).total; }, 0);
-        document.getElementById("summaryCap").textContent = day.label + "（" + day.dow + "）の集計 — 3日間では全" + allTotal + "レースが対象 ／ 回収率は1000円予想ベース";
+        document.getElementById("summaryCap").textContent = "今週の集計 — " + day.label + "（" + day.dow + "）／ 今週は全" + allTotal + "レースが対象（表示は今週分のみ）／ 回収率は1000円予想ベース";
         summaryEl.innerHTML =
           stat("対象レース", c.total + '<small> レース</small>') +
           stat("予想公開", c.pred + '<small> / ' + c.total + '</small>') +
@@ -672,7 +764,7 @@
           nextUpEl.innerHTML = '<span class="dot"></span><span>次の発走： <b>' +
             next.d.label + "（" + next.d.dow + "）" + next.v.name + next.race.r + "R " + next.race.time + "発走</b> — " + pubTxt + "</span>";
         } else {
-          nextUpEl.innerHTML = '<span class="dot"></span><span>全レース終了 — 結果は各レースのタブに掲載しています</span>';
+          nextUpEl.innerHTML = '<span class="dot"></span><span>今週の全レースは終了しました — この表示は ' + WEEK.nextCutoffLabel + ' まで残り、それ以降は翌週分に切り替わります（1,000円予想の成績は生涯成績に加算されます）</span>';
         }
       }
       function stat(k, v) { return '<div class="stat"><div class="k">' + k + '</div><div class="v num">' + v + '</div></div>'; }
@@ -860,7 +952,7 @@
         }
       }
 
-      function render() { renderTabs(); renderSummary(); renderRaces(); renderMethod(); }
+      function render() { renderTabs(); renderLifetime(); renderSummary(); renderRaces(); renderMethod(); }
       render();
     </script>
   </body>
