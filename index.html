@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>競馬予想 全レース</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f5f1;
+        --surface: #ffffff;
+        --surface-2: #eceee7;
+        --ink: #1c241d;
+        --ink-2: #4c584e;
+        --ink-3: #7d8a7f;
+        --line: #d8dcd2;
+        --turf: #0e6b38;
+        --turf-deep: #0a4d29;
+        --turf-soft: #e2efe4;
+        --gold: #a97e12;
+        --gold-soft: #f7eed2;
+        --gold-line: #d9b64a;
+        --chip-wait-bg: #e8eae4;
+        --chip-wait-ink: #5c685e;
+        --chip-live-bg: #0e6b38;
+        --chip-live-ink: #ffffff;
+        --chip-done-bg: #26313f;
+        --chip-done-ink: #ffffff;
+        --hit: #b3372a;
+        --miss: #6b7683;
+        --shadow: 0 1px 2px rgba(20, 35, 22, .06), 0 4px 14px rgba(20, 35, 22, .05);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #10140f;
+          --surface: #1a201a;
+          --surface-2: #232a23;
+          --ink: #e9eee7;
+          --ink-2: #b3beb2;
+          --ink-3: #7f8c80;
+          --line: #333c33;
+          --turf: #4cb877;
+          --turf-deep: #8fd3a6;
+          --turf-soft: #1e2f23;
+          --gold: #d9b64a;
+          --gold-soft: #2e2a18;
+          --gold-line: #8a6f22;
+          --chip-wait-bg: #2a322a;
+          --chip-wait-ink: #a7b3a7;
+          --chip-live-bg: #2f9e5f;
+          --chip-live-ink: #0c140d;
+          --chip-done-bg: #46586e;
+          --chip-done-ink: #eef3f8;
+          --hit: #e07a6a;
+          --miss: #8d99a6;
+          --shadow: 0 1px 2px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.25);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", sans-serif;
+        font-size: 15px;
+        line-height: 1.6;
+      }
+      .num { font-family: "Barlow Condensed", "Noto Sans JP", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+
+      .wrap { max-width: 880px; margin: 0 auto; padding: 0 14px 56px; }
+
+      /* ---------- lead / summary ---------- */
+      .lead { padding: 22px 2px 4px; }
+      .lead h1 { font-size: 24px; font-weight: 900; margin: 0 0 2px; letter-spacing: .01em; }
+      .lead .sub { color: var(--ink-2); font-size: 13px; margin: 0; }
+      .spec-strip {
+        display: flex; flex-wrap: wrap; gap: 6px 14px;
+        margin-top: 12px; padding: 10px 12px;
+        background: var(--turf-soft); border-radius: 10px;
+        font-size: 12.5px; color: var(--ink-2);
+      }
+      .spec-strip b { color: var(--turf-deep); font-weight: 700; }
+
+      .summary-cap { font-size: 12px; font-weight: 700; color: var(--ink-2); margin: 14px 2px 0; }
+      .day-summary {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+        margin-top: 6px;
+      }
+      .stat {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+        padding: 8px 10px; box-shadow: var(--shadow);
+      }
+      .stat .k { font-size: 11px; color: var(--ink-3); font-weight: 500; }
+      .stat .v { font-size: 20px; font-weight: 700; line-height: 1.25; }
+      .stat .v small { font-size: 12px; color: var(--ink-2); font-weight: 500; }
+
+      .next-up {
+        margin-top: 10px; font-size: 13px; color: var(--ink-2);
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      }
+      .next-up .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--turf); flex: none; }
+      .next-up b { color: var(--ink); }
+
+      /* ---------- tabs ---------- */
+      .tabbar {
+        position: sticky; top: 0; z-index: 20;
+        background: var(--bg);
+        padding: 14px 0 10px;
+        margin: 6px -14px 0; padding-left: 14px; padding-right: 14px;
+      }
+      .date-tabs { display: flex; gap: 8px; }
+      .date-tab {
+        flex: 1; appearance: none; border: 1px solid var(--line); cursor: pointer;
+        background: var(--surface); color: var(--ink-2);
+        border-radius: 12px; padding: 10px 8px; min-height: 52px;
+        font-family: inherit; text-align: center;
+      }
+      .date-tab .d { font-size: 21px; font-weight: 700; line-height: 1.1; }
+      .date-tab .w { font-size: 11.5px; }
+      .date-tab[aria-selected="true"] {
+        background: var(--turf); border-color: var(--turf); color: #fff;
+      }
+      @media (prefers-color-scheme: dark) {
+        .date-tab[aria-selected="true"] { color: #0c140d; }
+      }
+      .date-tab .prog { display: block; font-size: 11px; opacity: .85; margin-top: 2px; }
+
+      .venue-tabs { display: flex; gap: 8px; margin-top: 8px; }
+      .venue-tab {
+        flex: 1; appearance: none; cursor: pointer; min-height: 44px;
+        border: 1px solid var(--line); border-radius: 10px;
+        background: var(--surface); color: var(--ink-2);
+        font-family: inherit; font-size: 16px; font-weight: 700;
+      }
+      .venue-tab[aria-selected="true"] {
+        color: var(--turf-deep); border-color: var(--turf);
+        box-shadow: inset 0 -3px 0 var(--turf);
+      }
+
+      .venue-meta { font-size: 12.5px; color: var(--ink-3); margin: 10px 2px 8px; }
+
+      /* ---------- race cards ---------- */
+      .race-list { display: flex; flex-direction: column; gap: 8px; }
+      .race {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+        box-shadow: var(--shadow); overflow: hidden;
+      }
+      .race.g1 { border-color: var(--gold-line); background: linear-gradient(180deg, var(--gold-soft), var(--surface) 64px); }
+      .race-head {
+        width: 100%; appearance: none; border: 0; background: none; cursor: pointer;
+        font-family: inherit; color: inherit; text-align: left;
+        display: flex; align-items: center; gap: 12px;
+        padding: 10px 14px; min-height: 58px;
+      }
+      .r-no {
+        flex: none; width: 52px; text-align: center;
+        font-size: 27px; font-weight: 700; line-height: 1; color: var(--turf-deep);
+      }
+      .r-no small { font-size: 15px; font-weight: 600; }
+      .race.g1 .r-no { color: var(--gold); }
+      .r-main { flex: 1; min-width: 0; }
+      .r-line1 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+      .r-time { font-size: 19px; font-weight: 600; }
+      .r-time-label { font-size: 11px; color: var(--ink-3); }
+      .r-name { font-size: 16px; font-weight: 900; }
+      .g1-badge {
+        font-size: 11px; font-weight: 700; color: var(--gold);
+        border: 1px solid var(--gold-line); border-radius: 999px; padding: 1px 8px;
+        background: var(--surface);
+      }
+      .r-cond { display: block; font-size: 12.5px; color: var(--ink-2); }
+      .r-name-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 1px; }
+      .chip {
+        flex: none; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 4px 10px;
+        background: var(--chip-wait-bg); color: var(--chip-wait-ink); white-space: nowrap;
+      }
+      .chip.live { background: var(--chip-live-bg); color: var(--chip-live-ink); }
+      .chip.done { background: var(--chip-done-bg); color: var(--chip-done-ink); }
+      .chip.hit { background: var(--hit); color: #fff; }
+      .chev { flex: none; color: var(--ink-3); font-size: 13px; transition: transform .18s ease; }
+      .race.open .chev { transform: rotate(180deg); }
+
+      .race-body { display: none; border-top: 1px solid var(--line); padding: 14px; }
+      .race.open .race-body { display: block; }
+
+      .sec-title {
+        font-size: 12px; font-weight: 700; color: var(--ink-3);
+        letter-spacing: .08em; margin: 0 0 8px;
+        display: flex; align-items: center; gap: 8px;
+      }
+      .sec-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+      .sec-title .upd { letter-spacing: 0; font-weight: 500; }
+
+      .pending {
+        border: 1.5px dashed var(--line); border-radius: 10px;
+        padding: 14px; text-align: center; color: var(--ink-2); font-size: 13.5px;
+        background: var(--surface-2);
+      }
+      .pending .big { font-size: 16px; font-weight: 700; color: var(--ink); display: block; margin-bottom: 2px; }
+      .pending .pub { color: var(--turf-deep); font-weight: 700; }
+
+      .marks { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; margin-bottom: 12px; }
+      .mark-cell {
+        display: flex; align-items: center; gap: 9px;
+        border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px;
+      }
+      .mark-sym { font-size: 19px; font-weight: 900; width: 22px; text-align: center; flex: none; }
+      .mark-sym.honmei { color: var(--hit); }
+      .mark-num {
+        flex: none; width: 26px; height: 26px; border-radius: 6px;
+        background: var(--ink); color: var(--bg);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 15px; font-weight: 700;
+      }
+      .mark-name { font-weight: 700; font-size: 14px; }
+
+      table.bets, table.payouts { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-bottom: 6px; }
+      table.bets th, table.payouts th {
+        text-align: left; font-size: 11.5px; color: var(--ink-3); font-weight: 500;
+        padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line);
+      }
+      table.bets td, table.payouts td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+      table.bets td:last-child, table.payouts td:last-child { text-align: right; padding-right: 0; white-space: nowrap; }
+      .bet-type { font-weight: 700; white-space: nowrap; }
+      .bet-total { text-align: right; font-weight: 700; font-size: 14px; padding-top: 6px; }
+      .bet-total span { color: var(--ink-3); font-weight: 500; font-size: 12px; margin-right: 6px; }
+      .plan-block { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 12px; margin-bottom: 10px; background: var(--surface); }
+      .plan-block:last-of-type { margin-bottom: 4px; }
+      .plan-block.g1-plan { border-color: var(--gold-line); background: var(--gold-soft); }
+      .plan-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+      .plan-label { font-size: 16px; font-weight: 900; }
+      .plan-label small { font-size: 11.5px; font-weight: 700; color: var(--ink-3); margin-left: 6px; }
+      .plan-head .plan-total { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+      .plan-head .plan-total b { font-size: 16px; color: var(--ink); }
+      .plan-verdicts { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+      .plan-verdict { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; font-size: 13.5px; }
+      .plan-verdict .pv-label { font-weight: 900; }
+      .plan-verdict .pv-result { font-weight: 900; }
+      .plan-verdict .pv-result.hit { color: var(--hit); }
+      .plan-verdict .pv-result.miss { color: var(--miss); font-weight: 700; }
+      .pred-note { font-size: 13.5px; color: var(--ink-2); margin: 8px 0 0; white-space: pre-wrap; }
+      .conf {
+        display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 6px;
+        background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold-line);
+        padding: 1px 8px; margin-left: 6px; letter-spacing: 0;
+      }
+
+      /* ---------- scoring (method v1) ---------- */
+      .score-meta {
+        display: flex; flex-direction: column; gap: 4px;
+        background: var(--turf-soft); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;
+        font-size: 13px; color: var(--ink-2);
+      }
+      .score-meta b { color: var(--turf-deep); }
+      .score-meta .row { display: flex; gap: 8px; flex-wrap: wrap; }
+      .score-meta .lbl { flex: none; font-weight: 700; color: var(--ink); font-size: 12px; padding-top: 1px; }
+      .rank-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+      .rank-row {
+        display: flex; gap: 10px; align-items: flex-start;
+        border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface);
+      }
+      .rank-row.top { border-color: var(--gold-line); background: var(--gold-soft); }
+      .rank-pos {
+        flex: none; width: 28px; height: 28px; border-radius: 50%;
+        background: var(--surface-2); color: var(--ink-2);
+        display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
+      }
+      .rank-row.top .rank-pos { background: var(--gold); color: #fff; }
+      .rank-main { flex: 1; min-width: 0; }
+      .rank-name-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .rank-name { font-weight: 700; font-size: 14px; }
+      .rank-mark { font-size: 17px; font-weight: 900; }
+      .rank-mark.honmei { color: var(--hit); }
+      .rank-comment { font-size: 12.5px; color: var(--ink-2); margin-top: 1px; }
+      .rank-breakdown { font-size: 12px; color: var(--ink-3); font-family: "Barlow Condensed", "Noto Sans JP", sans-serif; letter-spacing: .01em; margin-top: 2px; word-break: break-all; }
+      .rank-scores { flex: none; text-align: right; font-size: 12px; color: var(--ink-2); line-height: 1.45; white-space: nowrap; }
+      .rank-scores .final { font-size: 16px; font-weight: 900; color: var(--ink); }
+      .rank-scores .final small { font-size: 11px; font-weight: 500; color: var(--ink-3); }
+      .pred-detail {
+        font-size: 13.5px; color: var(--ink-2); white-space: pre-wrap;
+        border-top: 1px dashed var(--line); padding-top: 10px; margin-top: 10px;
+      }
+      .pred-detail .dt { font-size: 12px; font-weight: 700; color: var(--ink-3); letter-spacing: .06em; margin-bottom: 4px; }
+      @media (max-width: 560px) {
+        .rank-row { flex-wrap: wrap; }
+        .rank-scores { width: 100%; text-align: left; padding-left: 38px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+      }
+
+      .result-sec { margin-top: 18px; }
+      .finish-list { list-style: none; margin: 0 0 10px; padding: 0; }
+      .finish-list li { display: flex; align-items: center; gap: 9px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+      .finish-list li:last-child { border-bottom: 0; }
+      .pos {
+        flex: none; width: 24px; height: 24px; border-radius: 50%;
+        background: var(--surface-2); color: var(--ink-2);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 13px; font-weight: 700;
+      }
+      .finish-list li.first .pos { background: var(--gold); color: #fff; }
+      .verdict { font-weight: 900; font-size: 15px; margin-top: 8px; }
+      .verdict.hit { color: var(--hit); }
+      .verdict.miss { color: var(--miss); }
+
+      /* ---------- method ---------- */
+      .method {
+        margin-top: 28px; background: var(--surface); border: 1px solid var(--line);
+        border-radius: 12px; padding: 16px; box-shadow: var(--shadow);
+      }
+      .method h2 { font-size: 17px; font-weight: 900; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .ver-badge {
+        font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 10px;
+        background: var(--chip-wait-bg); color: var(--chip-wait-ink);
+      }
+      .method .empty { color: var(--ink-2); font-size: 13.5px; margin: 6px 0 0; }
+      .method-body { font-size: 14px; white-space: pre-wrap; }
+
+      footer.note { margin-top: 22px; font-size: 12px; color: var(--ink-3); text-align: center; }
+
+      @media (max-width: 560px) {
+        .day-summary { grid-template-columns: repeat(2, 1fr); }
+        .r-no { width: 44px; font-size: 24px; }
+        .lead h1 { font-size: 21px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="lead">
+        <h1>競馬予想 全レース</h1>
+        <p class="sub">中央競馬（JRA）全レース予想 — 2026年11月28日（土）・29日（日）・30日（月）／ 28・29日は東京・京都、30日は東京のみ（再編競馬）</p>
+        <div class="spec-strip">
+          <span>予想は<b>各レース発走の約30分前</b>に公開</span>
+          <span>買い目は<b>500円予想・1,000円予想</b>の2プラン</span>
+          <span><b>GⅠのみ 2,000円予想</b>も追加</span>
+          <span>券種は<b>ワイド・馬連・三連複</b>中心</span>
+          <span>予想方法 <b>v1（全頭スコア＋季節係数）</b> 適用中</span>
+          <span>結果と的中判定も<b>プランごと</b>にレース後に掲載</span>
+        </div>
+        <p class="summary-cap" id="summaryCap"></p>
+        <div class="day-summary" id="daySummary"></div>
+        <p class="next-up" id="nextUp"></p>
+      </header>
+
+      <div class="tabbar">
+        <div class="date-tabs" role="tablist" aria-label="日付" id="dateTabs"></div>
+        <div class="venue-tabs" role="tablist" aria-label="競馬場" id="venueTabs"></div>
+      </div>
+
+      <p class="venue-meta" id="venueMeta"></p>
+      <main class="race-list" id="raceList"></main>
+
+      <section class="method" id="methodSection">
+        <h2>予想方法 <span class="ver-badge" id="methodVer">未設定</span></h2>
+        <div id="methodBody"><p class="empty">予想方法は後日ここに追加されます。追加された方法は、その後に予想するレースから適用されます。</p></div>
+      </section>
+
+      <footer class="note">発走時刻・番組はJRA公式発表に基づきます（11/28・29日分は2026年11月27日確認、11/30分は11月28日確認）。11/30（月）は2月の降雪中止分をきっかけとする再編競馬（5回東京9日・東京のみ12レース）です。天候等により変更になる場合があります。予想方法 v1 は2026年11月28日に追加され、追加後に公開する予想から適用されます（公開済みの予想は当時のまま残します）。買い目は全レース500円・1,000円の2プラン、GⅠのみ2,000円プランも追加します。集計の回収率は1,000円予想ベースです。</footer>
+    </div>
+
+    <script>
+      /* =========================================================
+         データ
+         - 番組（発走時刻・条件・コース）はJRA公式番組表で確認済み
+         - レース名はGⅠのみ表示（仕様）
+         - PREDICTIONS / RESULTS は発走30分前／レース後に順次追加する
+           key: "1128-T-1" = 11/28 東京 1R
+           prediction: { updated:"9:20", confidence:"A",
+             season:"冬シーズン", bias:"内有利・先行有利／時計は標準",
+             scores:[{rank:1, num:3, name:"馬名", base:65, coef:1.2, final:78.0,
+               comment:"短評", breakdown:"(12+10+18+15+10)×1.2=78.0"}, ...],
+             marks:[{mark:"◎", num:3, name:"馬名"}, ...],  // 最終スコア順に機械的に割当: 1位◎ 2位○ 3位▲ 4-6位△
+             plans:[  // 予算別プラン: 全レース 500円+1000円 / GⅠのみ 2000円も追加
+               {label:"500円", total:500, bets:[{type:"馬連", detail:"3-5", amount:500}]},
+               {label:"1000円", total:1000, bets:[{type:"馬連", detail:"3-5", amount:600},{type:"ワイド", detail:"3-5", amount:400}]},
+               {label:"2000円", total:2000, bets:[...]}  // GⅠのみ
+             ],
+             note:"根拠メモ", detail:"上位馬の詳細根拠（季節適性・ジョッキー相性中心）" }
+             ※ 旧形式 bets/total のみの予想も互換表示する（1000円プランとして扱う）
+           result: { finish:[{pos:1,num:3,name:"馬名"}, ...],
+             payouts:[{type:"馬連", detail:"3-5", yen:1230}, ...],
+             hit:true, returned:1230,  // 集計用: 1000円プラン基準（下記 planResults と一致させる）
+             planResults:[{label:"500円", hit:true, returned:800},{label:"1000円", hit:true, returned:1230},{label:"2000円", hit:false, returned:0}] }
+         ========================================================= */
+      var DAYS = [
+        {
+          id: "1128", label: "11/28", dow: "土",
+          venues: [
+            { id: "T", name: "東京", meeting: "5回東京7日", races: [
+              { r: 1,  time: "9:50",  cond: "2歳未勝利",        course: "ダート 1600m" },
+              { r: 2,  time: "10:20", cond: "2歳未勝利",        course: "ダート 1400m" },
+              { r: 3,  time: "10:50", cond: "2歳未勝利（牝）",  course: "芝 1800m" },
+              { r: 4,  time: "11:20", cond: "2歳新馬",          course: "ダート 1400m" },
+              { r: 5,  time: "12:10", cond: "2歳新馬",          course: "芝 1400m" },
+              { r: 6,  time: "12:40", cond: "2歳新馬",          course: "ダート 1600m" },
+              { r: 7,  time: "13:10", cond: "3歳以上1勝クラス", course: "ダート 2100m" },
+              { r: 8,  time: "13:40", cond: "3歳以上2勝クラス", course: "芝 1600m" },
+              { r: 9,  time: "14:15", cond: "3歳以上2勝クラス", course: "ダート 2100m" },
+              { r: 10, time: "14:50", cond: "3歳以上3勝クラス", course: "ダート 1400m" },
+              { r: 11, time: "15:25", cond: "3歳以上オープン",  course: "芝 1600m" },
+              { r: 12, time: "16:00", cond: "3歳以上1勝クラス", course: "芝 2400m" }
+            ]},
+            { id: "K", name: "京都", meeting: "5回京都7日", races: [
+              { r: 1,  time: "10:05", cond: "2歳未勝利",        course: "ダート 1400m" },
+              { r: 2,  time: "10:35", cond: "2歳未勝利",        course: "ダート 1800m" },
+              { r: 3,  time: "11:05", cond: "2歳未勝利",        course: "芝 1600m" },
+              { r: 4,  time: "11:35", cond: "障害3歳以上未勝利", course: "ダート 2910m" },
+              { r: 5,  time: "12:25", cond: "2歳新馬",          course: "芝 1600m" },
+              { r: 6,  time: "12:55", cond: "2歳新馬",          course: "ダート 1400m" },
+              { r: 7,  time: "13:25", cond: "3歳以上1勝クラス", course: "芝・外 1800m" },
+              { r: 8,  time: "13:55", cond: "3歳以上2勝クラス", course: "ダート 1200m" },
+              { r: 9,  time: "14:30", cond: "3歳以上2勝クラス", course: "ダート 1800m" },
+              { r: 10, time: "15:05", cond: "3歳以上3勝クラス", course: "芝・外 1400m" },
+              { r: 11, time: "15:40", cond: "2歳オープン",      course: "芝 2000m" },
+              { r: 12, time: "16:15", cond: "3歳以上2勝クラス", course: "芝 1200m" }
+            ]}
+          ]
+        },
+        {
+          id: "1129", label: "11/29", dow: "日",
+          venues: [
+            { id: "T", name: "東京", meeting: "5回東京8日", races: [
+              { r: 1,  time: "9:30",  cond: "2歳未勝利",        course: "ダート 1600m" },
+              { r: 2,  time: "9:55",  cond: "2歳未勝利",        course: "芝 1600m" },
+              { r: 3,  time: "10:25", cond: "2歳未勝利",        course: "ダート 1400m" },
+              { r: 4,  time: "10:55", cond: "2歳未勝利",        course: "芝 1400m" },
+              { r: 5,  time: "11:25", cond: "2歳新馬",          course: "ダート 1600m" },
+              { r: 6,  time: "12:15", cond: "2歳新馬",          course: "芝 1600m" },
+              { r: 7,  time: "12:45", cond: "3歳以上1勝クラス（牝）", course: "ダート 1400m" },
+              { r: 8,  time: "13:15", cond: "3歳以上2勝クラス", course: "芝 2000m" },
+              { r: 9,  time: "13:50", cond: "2歳オープン",      course: "ダート 1600m" },
+              { r: 10, time: "14:25", cond: "3歳以上2勝クラス", course: "ダート 1400m" },
+              { r: 11, time: "15:00", cond: "3歳以上3勝クラス", course: "芝 2000m" },
+              { r: 12, time: "15:40", cond: "3歳以上オープン",  course: "芝 2400m",
+                name: "ジャパンカップ", grade: "GⅠ", edition: "第46回" }
+            ]},
+            { id: "K", name: "京都", meeting: "5回京都8日", races: [
+              { r: 1,  time: "9:40",  cond: "2歳未勝利",        course: "ダート 1800m" },
+              { r: 2,  time: "10:10", cond: "2歳未勝利",        course: "芝・外 1800m" },
+              { r: 3,  time: "10:40", cond: "2歳新馬",          course: "芝 1200m" },
+              { r: 4,  time: "11:10", cond: "3歳以上1勝クラス", course: "ダート 1400m" },
+              { r: 5,  time: "11:40", cond: "障害3歳以上未勝利", course: "ダート 2910m" },
+              { r: 6,  time: "12:30", cond: "2歳新馬",          course: "芝 2000m" },
+              { r: 7,  time: "13:00", cond: "3歳以上1勝クラス", course: "ダート 1800m" },
+              { r: 8,  time: "13:30", cond: "3歳以上2勝クラス", course: "芝・外 2200m" },
+              { r: 9,  time: "14:05", cond: "2歳1勝クラス（牝）", course: "芝 1600m" },
+              { r: 10, time: "14:40", cond: "3歳以上3勝クラス", course: "ダート 1800m" },
+              { r: 11, time: "15:15", cond: "3歳以上オープン",  course: "ダート 1400m" },
+              { r: 12, time: "16:15", cond: "3歳以上オープン",  course: "芝 1200m" }
+            ]}
+          ]
+        },
+        {
+          id: "1130", label: "11/30", dow: "月",
+          venues: [
+            { id: "T", name: "東京", meeting: "5回東京9日（再編競馬）", races: [
+              { r: 1,  time: "9:50",  cond: "2歳未勝利（牝）",  course: "ダート 1400m" },
+              { r: 2,  time: "10:20", cond: "2歳未勝利",        course: "芝 2000m" },
+              { r: 3,  time: "10:50", cond: "2歳未勝利",        course: "ダート 1600m" },
+              { r: 4,  time: "11:25", cond: "障害3歳以上未勝利", course: "ダート 3000m" },
+              { r: 5,  time: "12:15", cond: "2歳新馬",          course: "芝 1800m" },
+              { r: 6,  time: "12:45", cond: "2歳新馬",          course: "ダート 1400m" },
+              { r: 7,  time: "13:15", cond: "3歳以上1勝クラス", course: "ダート 1600m" },
+              { r: 8,  time: "13:45", cond: "3歳以上1勝クラス", course: "ダート 1400m" },
+              { r: 9,  time: "14:15", cond: "2歳1勝クラス",     course: "芝 1600m" },
+              { r: 10, time: "14:50", cond: "3歳以上2勝クラス", course: "ダート 1600m" },
+              { r: 11, time: "15:25", cond: "3歳以上3勝クラス", course: "ダート 1600m" },
+              { r: 12, time: "16:00", cond: "3歳以上1勝クラス", course: "芝 1400m" }
+            ]}
+          ]
+        }
+      ];
+
+      /* 予想方法 v1 — 2026-11-28 追加。以降に公開する予想から適用 */
+      var METHOD = {
+        version: "v1 — 2026-11-28 追加",
+        body: "【適用】2026年11月28日に追加。以降、発走約30分前に公開する予想からこの方法で予想する。すでに公開済みの予想は書き換えず、当時の記録として残す。\n" +
+          "\n【絶対ルール】\n" +
+          "・根拠は一次データのみ。ネット上の予想記事、他人の印、人気順は判断材料から完全に除外する（オッズは Phase 4 の買い目の期待値判断でのみ参照）。\n" +
+          "・出走全頭を1頭ずつ個別に調べる。途中で切り上げない。推測で数値を埋めない。\n" +
+          "・確認できない項目は「データなし」と明記し、その項目は中立（0点側）で扱う。\n" +
+          "\n【Phase 1 — シーズン判定と全頭データ収集】\n" +
+          "0. 対象シーズンの自動判定：開催月で決める。冬＝10〜2月／春＝3〜6月／夏＝7〜9月。参照期間は昨年・一昨年の同シーズン。\n" +
+          "　→ 今回（11月開催）は【冬シーズン】。昨年・一昨年の10月〜2月の成績を季節適性として参照する。\n" +
+          "1. 基本・近走データ：過去5走の着順、勝ち馬とのタイム差、通過順位、上がり3F、当時の馬場状態（良〜不良）、短評・不利の有無（出遅れ、進路妨害、超ハイペース先行など）。\n" +
+          "2. 季節適性データ：対象シーズン（昨年・一昨年の同期間）における全レース成績（着順、人気との比較、走破内容）。\n" +
+          "3. ジョッキー相関データ：①人馬の相性＝今回の騎手がその馬に騎乗した全成績。初騎乗は減点せず、同厩舎・同馬主との直近1年の成績を調べる。②騎手×馬場・コース＝対象競馬場・同距離（芝／ダート）・当日の馬場状態における直近1〜2年の勝率・連対率・回収率。\n" +
+          "4. 当日のトラックバイアス・展開材料：発走前までの同日・同場レース結果（内有利か外差し有利か、時計のかかり具合）、メンバー構成から逃げ・先行馬の頭数を数え、想定ペースをハイ／ミドル／スローで判定。\n" +
+          "\n【Phase 2 — 基礎スコア（上限なしの加点・減点）】\n" +
+          "Phase 1 の一次データのみを根拠に、全頭へ以下を積み上げる。\n" +
+          "1. ジョッキー評価（最重要枠）\n" +
+          "　・人馬の相性：-10〜+15点（好走歴のあるコンビは大きく加点、結果が出ていないコンビは減点。初騎乗は減点せず、厩舎・馬主との相性が良ければ 0〜+10点）\n" +
+          "　・騎手×馬場・コースの相性：-10〜+15点\n" +
+          "2. 近走の充実度・不利の巻き返し：-10〜+25点（近走の時計・上がり3Fの水準、前走が明確な不利や展開不向きで負けただけの馬への巻き返し加点）\n" +
+          "3. コース・距離適性：-10〜+20点（同じ競馬場・距離・直線形状での好走実績）\n" +
+          "4. 展開・当日のトラックバイアス利：-10〜+20点（想定ペースと脚質の噛み合い、当日の馬場傾向への合致）\n" +
+          "基礎スコア ＝ 上記5要素の合計（人馬の相性＋騎手×コース＋近走＋コース適性＋展開・バイアス）。\n" +
+          "\n【Phase 3 — 季節係数で最終スコア確定（最重要）】\n" +
+          "基礎スコアに、昨年・一昨年の対象シーズン実績から決めた係数を掛ける。\n" +
+          "・×1.2（シーズン巧者）：同シーズンに連対・掲示板が多い、または人気以上に走っている\n" +
+          "・×1.0（普通・データ不足）：成績が五分五分、または若駒などで該当期間の出走が少ない・ない（血統や兄弟の同シーズン実績があれば微調整可）\n" +
+          "・×0.8（シーズン不振）：同シーズンに明確にパフォーマンスを落とし、凡走が続いている\n" +
+          "計算式：最終スコア ＝ 基礎スコア × 季節係数（1.2 / 1.0 / 0.8）\n" +
+          "例：(12 + 10 + 18 + 15 + 10) × 1.2 = 78.0点 のように、全頭分の内訳と計算式を省略せず残す。\n" +
+          "\n【Phase 4 — 印と買い目（機械的に決定）】\n" +
+          "各レースの予想には、判定した対象シーズンと当日の馬場傾向サマリー、全頭スコアランキング（順位・馬番・馬名・基礎スコア・季節係数・最終スコア・短評）、上位馬の詳細根拠を載せる。\n" +
+          "印は最終スコア順に機械的に割り振る：1位＝◎、2位＝○、3位＝▲、4〜6位＝△。\n" +
+          "買い目は最新のオッズを確認し、スコアの突き抜け具合に応じて最も期待値の高い券種・買い目を選ぶ。ワイド・馬連・三連複を中心に、予算別に組み分ける：全レースで【500円予想】と【1,000円予想】の2プラン、GⅠレースのみ追加で【2,000円予想】も作る。500円プランは本線に絞った少点数、1,000円プランは標準の買い目、2,000円プラン（GⅠのみ）は1,000円プランを土台に点数・金額を広げた買い目とする。各プランの合計はその予算ちょうど（500円／1,000円／2,000円）を上限とし、結果・的中判定・払戻もプランごとに記録する。ただし日ごとの集計の回収率は1,000円予想ベースでのみ計算する（1,000円予想の投資額と回収額だけを使い、500円予想とGⅠの2,000円予想は買い目と個別の的中判定の表示のみで、回収率には含めない）。"
+      };
+
+      /* 予想：発走30分前に順次追加（plans で 500円/1000円、GⅠは2000円も） */
+      var PREDICTIONS = {
+        /* 例: "1128-T-1": { updated:"9:20", confidence:"B",
+             marks:[{mark:"◎",num:3,name:""}, {mark:"○",num:5,name:""}],
+             plans:[
+               {label:"500円", total:500, bets:[{type:"馬連",detail:"3-5",amount:500}]},
+               {label:"1000円", total:1000, bets:[{type:"馬連",detail:"3-5",amount:500},{type:"ワイド",detail:"3-5",amount:500}]}
+             ],
+             note:"" } */
+      };
+
+      /* 結果：レース後に順次追加（planResults でプランごとに判定。集計は1000円のみ） */
+      var RESULTS = {
+        /* 例: "1128-T-1": { finish:[{pos:1,num:3,name:""},{pos:2,num:5,name:""},{pos:3,num:1,name:""}],
+             payouts:[{type:"馬連",detail:"3-5",yen:1230}],
+             hit:true, returned:1230,
+             planResults:[{label:"500円",hit:false,returned:0},{label:"1000円",hit:true,returned:1230}] } */
+      };
+
+      /* ---------------- 状態 ---------------- */
+      var state = { day: 0, venue: 0, openKey: null };
+
+      function keyOf(dayId, venueId, r) { return dayId + "-" + venueId + "-" + r; }
+
+      function toDate(dayId, timeStr) {
+        var p = timeStr.split(":");
+        var d = new Date(2026, 10, parseInt(dayId.slice(2), 10), parseInt(p[0], 10), parseInt(p[1], 10), 0, 0);
+        return d;
+      }
+      function publishTime(race, dayId) {
+        var d = toDate(dayId, race.time); d.setMinutes(d.getMinutes() - 30);
+        return d;
+      }
+      function fmtTime(d) {
+        return d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2);
+      }
+      function yen(n) { return n.toLocaleString("ja-JP") + "円"; }
+
+      function raceStatus(dayId, venueId, race) {
+        var k = keyOf(dayId, venueId, race.r);
+        if (RESULTS[k]) {
+          var r1000 = (typeof result1000 === "function") ? result1000(RESULTS[k]) : null;
+          var isHit = r1000 ? r1000.hit : RESULTS[k].hit;
+          return isHit ? "hit" : "done";
+        }
+        if (PREDICTIONS[k]) return "live";
+        return "wait";
+      }
+
+      /* ---------------- レンダリング ---------------- */
+      var dateTabsEl = document.getElementById("dateTabs");
+      var venueTabsEl = document.getElementById("venueTabs");
+      var raceListEl = document.getElementById("raceList");
+      var venueMetaEl = document.getElementById("venueMeta");
+      var summaryEl = document.getElementById("daySummary");
+      var nextUpEl = document.getElementById("nextUp");
+
+      /* 集計の投資額は「1000円プラン」を基準にする（500円/2000円プランは代替プランのため合算しない） */
+      function planOf(p, label) {
+        if (!p) return null;
+        if (p.plans && p.plans.length) {
+          for (var i = 0; i < p.plans.length; i++) if (p.plans[i].label === label) return p.plans[i];
+          return null;
+        }
+        if (label === "1000円" && p.bets) return { label: "1000円", total: p.total || 0, bets: p.bets };
+        return null;
+      }
+      /* 結果の1000円プラン分を取り出す（planResults があればそちらを優先し、500円/2000円は集計に入れない） */
+      function result1000(r) {
+        if (!r) return null;
+        if (r.planResults && r.planResults.length) {
+          for (var i = 0; i < r.planResults.length; i++) if (r.planResults[i].label === "1000円") return r.planResults[i];
+        }
+        if (typeof r.hit !== "undefined") return { label: "1000円", hit: !!r.hit, returned: r.returned || 0 };
+        return null;
+      }
+      function dayCounts(day) {
+        var total = 0, pred = 0, done = 0, hit = 0, invested = 0, returned = 0;
+        day.venues.forEach(function (v) {
+          v.races.forEach(function (race) {
+            total++;
+            var k = keyOf(day.id, v.id, race.r);
+            if (PREDICTIONS[k]) {
+              pred++;
+              var mainPlan = planOf(PREDICTIONS[k], "1000円");
+              if (RESULTS[k] && mainPlan) invested += mainPlan.total || 0;
+            }
+            if (RESULTS[k]) {
+              done++;
+              var r1000 = result1000(RESULTS[k]);
+              if (r1000) { if (r1000.hit) hit++; returned += r1000.returned || 0; }
+            }
+          });
+        });
+        return { total: total, pred: pred, done: done, hit: hit, invested: invested, returned: returned };
+      }
+
+      function renderTabs() {
+        dateTabsEl.innerHTML = "";
+        DAYS.forEach(function (day, i) {
+          var c = dayCounts(day);
+          var b = document.createElement("button");
+          b.className = "date-tab"; b.type = "button";
+          b.setAttribute("role", "tab");
+          b.setAttribute("aria-selected", i === state.day ? "true" : "false");
+          b.innerHTML = '<span class="d num">' + day.label + '</span> <span class="w">（' + day.dow + '）</span>' +
+            '<span class="prog">予想 ' + c.pred + '/' + c.total + ' ・ 結果 ' + c.done + '/' + c.total + '</span>';
+          b.addEventListener("click", function () { state.day = i; state.venue = 0; state.openKey = null; render(); });
+          dateTabsEl.appendChild(b);
+        });
+
+        var day = DAYS[state.day];
+        venueTabsEl.innerHTML = "";
+        day.venues.forEach(function (v, i) {
+          var b = document.createElement("button");
+          b.className = "venue-tab"; b.type = "button";
+          b.setAttribute("role", "tab");
+          b.setAttribute("aria-selected", i === state.venue ? "true" : "false");
+          b.textContent = v.name;
+          b.addEventListener("click", function () { state.venue = i; state.openKey = null; render(); });
+          venueTabsEl.appendChild(b);
+        });
+        venueMetaEl.textContent = day.venues[state.venue].meeting + " ・ 全12レース" + (day.venues.length === 1 ? " ・ この日は東京のみ開催（京都の開催はありません）" : "");
+      }
+
+      function renderSummary() {
+        var day = DAYS[state.day];
+        var c = dayCounts(day);
+        var rate = c.invested > 0 && c.done > 0 ? Math.round(c.returned / c.invested * 100) + "%" : "—";
+        var allTotal = DAYS.reduce(function (s, d) { return s + dayCounts(d).total; }, 0);
+        document.getElementById("summaryCap").textContent = day.label + "（" + day.dow + "）の集計 — 3日間では全" + allTotal + "レースが対象 ／ 回収率は1000円予想ベース";
+        summaryEl.innerHTML =
+          stat("対象レース", c.total + '<small> レース</small>') +
+          stat("予想公開", c.pred + '<small> / ' + c.total + '</small>') +
+          stat("的中（1000円予想）", c.hit + '<small> / 結果 ' + c.done + ' レース</small>') +
+          stat("回収率（1000円予想）", rate);
+
+        /* 次の発走（今日以降で最も近い未発走レース） */
+        var now = new Date();
+        var next = null;
+        DAYS.forEach(function (d) {
+          d.venues.forEach(function (v) {
+            v.races.forEach(function (race) {
+              var t = toDate(d.id, race.time);
+              if (t > now && (!next || t < next.t)) next = { t: t, d: d, v: v, race: race };
+            });
+          });
+        });
+        if (next) {
+          var pub = publishTime(next.race, next.d.id);
+          var pubTxt = PREDICTIONS[keyOf(next.d.id, next.v.id, next.race.r)]
+            ? "予想公開中"
+            : "予想は " + fmtTime(pub) + " 頃に公開";
+          nextUpEl.innerHTML = '<span class="dot"></span><span>次の発走： <b>' +
+            next.d.label + "（" + next.d.dow + "）" + next.v.name + next.race.r + "R " + next.race.time + "発走</b> — " + pubTxt + "</span>";
+        } else {
+          nextUpEl.innerHTML = '<span class="dot"></span><span>全レース終了 — 結果は各レースのタブに掲載しています</span>';
+        }
+      }
+      function stat(k, v) { return '<div class="stat"><div class="k">' + k + '</div><div class="v num">' + v + '</div></div>'; }
+
+      function chipHtml(status, race, dayId) {
+        if (status === "live") return '<span class="chip live">予想公開</span>';
+        if (status === "done") return '<span class="chip done">結果・不的中</span>';
+        if (status === "hit") return '<span class="chip hit">的中</span>';
+        var pub = publishTime(race, dayId);
+        var now = new Date();
+        if (now >= toDate(dayId, race.time)) return '<span class="chip done">結果待ち</span>';
+        return '<span class="chip">' + fmtTime(pub) + ' 予想公開</span>';
+      }
+
+      function predictionHtml(k, race, dayId) {
+        var p = PREDICTIONS[k];
+        if (!p) {
+          var pub = publishTime(race, dayId);
+          var now = new Date();
+          var started = now >= toDate(dayId, race.time);
+          var planTxt = race.grade === "GⅠ" ? "500円・1000円・2000円予想" : "500円・1000円予想";
+          return '<div class="pending"><span class="big">' + (started ? "結果を掲載予定です" : "予想はまだ公開されていません") + '</span>' +
+            (started ? "レース終了後、結果・配当とプランごとの的中判定をここに掲載します"
+                     : 'このレースの' + planTxt + 'は <span class="pub">発走30分前（' + fmtTime(pub) + '頃）</span> に公開されます') +
+            '</div>';
+        }
+        var h = "";
+        if (p.season || p.bias) {
+          h += '<div class="score-meta">';
+          if (p.season) h += '<div class="row"><span class="lbl">対象シーズン</span><span><b>' + p.season + '</b></span></div>';
+          if (p.bias) h += '<div class="row"><span class="lbl">馬場傾向・展開</span><span>' + p.bias + '</span></div>';
+          h += '</div>';
+        }
+        if (p.scores && p.scores.length) {
+          var sorted = p.scores.slice().sort(function (a, b) { return (a.rank || 999) - (b.rank || 999); });
+          var markByNum = {};
+          if (p.marks) p.marks.forEach(function (m) { markByNum[m.num] = m.mark; });
+          h += '<h4 class="sec-title">全頭スコアランキング<span class="upd">最終スコア ＝ 基礎スコア × 季節係数</span></h4><div class="rank-list">';
+          sorted.forEach(function (s) {
+            var mk = markByNum[s.num] || (s.rank === 1 ? "◎" : s.rank === 2 ? "○" : s.rank === 3 ? "▲" : (s.rank >= 4 && s.rank <= 6 ? "△" : ""));
+            var fin = (typeof s.final === "number") ? s.final.toFixed(1) : s.final;
+            var coef = (typeof s.coef === "number") ? s.coef.toFixed(1) : s.coef;
+            h += '<div class="rank-row' + (s.rank === 1 ? " top" : "") + '">' +
+              '<span class="rank-pos num">' + s.rank + '</span>' +
+              '<div class="rank-main"><div class="rank-name-line">' +
+              (mk ? '<span class="rank-mark' + (mk === "◎" ? " honmei" : "") + '">' + mk + '</span>' : "") +
+              '<span class="mark-num num">' + s.num + '</span><span class="rank-name">' + s.name + '</span></div>' +
+              (s.comment ? '<div class="rank-comment">' + s.comment + '</div>' : "") +
+              (s.breakdown ? '<div class="rank-breakdown">' + s.breakdown + '</div>' : "") +
+              '</div>' +
+              '<div class="rank-scores"><div>基礎 <span class="num">' + s.base + '</span></div>' +
+              '<div>係数 <span class="num">×' + coef + '</span></div>' +
+              '<div class="final num">' + fin + '<small> 点</small></div></div></div>';
+          });
+          h += '</div>';
+        }
+        if (p.marks && p.marks.length) {
+          h += '<div class="marks">';
+          p.marks.forEach(function (m) {
+            h += '<div class="mark-cell"><span class="mark-sym' + (m.mark === "◎" ? " honmei" : "") + '">' + m.mark +
+              '</span><span class="mark-num num">' + m.num + '</span><span class="mark-name">' + m.name + '</span></div>';
+          });
+          h += '</div>';
+        }
+        /* 買い目：予算別プラン表示（500円／1000円／GⅠのみ2000円）。旧形式 bets のみは1000円プランとして表示 */
+        var plans = [];
+        if (p.plans && p.plans.length) plans = p.plans.slice();
+        else if (p.bets && p.bets.length) plans = [{ label: "1000円", total: p.total || 0, bets: p.bets }];
+        if (plans.length) {
+          var order = { "500円": 1, "1000円": 2, "2000円": 3 };
+          plans.sort(function (a, b) { return (order[a.label] || 99) - (order[b.label] || 99); });
+          h += '<h4 class="sec-title">買い目（予算別）<span class="upd">' + (race.grade === "GⅠ" ? "500円・1000円・2000円" : "500円・1000円") + '</span></h4>';
+          plans.forEach(function (plan) {
+            var isG1Plan = plan.label === "2000円";
+            var sub = plan.label === "500円" ? "本線に絞った少点数" : plan.label === "2000円" ? "GⅠのみ・広げた買い目" : "標準の買い目";
+            h += '<div class="plan-block' + (isG1Plan ? " g1-plan" : "") + '">' +
+              '<div class="plan-head"><span class="plan-label">' + plan.label + '予想<small>' + sub + '</small></span>' +
+              '<span class="plan-total">合計 <b class="num">' + yen(plan.total || 0) + '</b></span></div>';
+            if (plan.bets && plan.bets.length) {
+              h += '<table class="bets"><tr><th>券種</th><th>買い目</th><th style="text-align:right">金額</th></tr>';
+              plan.bets.forEach(function (b) {
+                h += '<tr><td class="bet-type">' + b.type + '</td><td>' + b.detail + '</td><td class="num">' + yen(b.amount) + '</td></tr>';
+              });
+              h += '</table>';
+            }
+            if (plan.note) h += '<p class="pred-note">' + plan.note + '</p>';
+            h += '</div>';
+          });
+        }
+        if (p.note) h += '<p class="pred-note">' + p.note + '</p>';
+        if (p.detail) h += '<div class="pred-detail"><div class="dt">上位評価馬の詳細根拠</div>' + p.detail + '</div>';
+        return h;
+      }
+
+      function resultHtml(k) {
+        var r = RESULTS[k];
+        if (!r) return '<div class="pending">レース終了後に、着順・配当とプランごとの的中判定（500円／1000円／GⅠは2000円）を掲載します</div>';
+        var h = "";
+        if (r.finish && r.finish.length) {
+          h += '<ul class="finish-list">';
+          r.finish.forEach(function (f) {
+            h += '<li' + (f.pos === 1 ? ' class="first"' : "") + '><span class="pos num">' + f.pos +
+              '</span><span class="mark-num num">' + f.num + '</span><span class="mark-name">' + f.name + '</span></li>';
+          });
+          h += '</ul>';
+        }
+        if (r.payouts && r.payouts.length) {
+          h += '<table class="payouts"><tr><th>券種</th><th>組合せ</th><th style="text-align:right">払戻金</th></tr>';
+          r.payouts.forEach(function (p) {
+            h += '<tr><td class="bet-type">' + p.type + '</td><td>' + p.detail + '</td><td class="num">' + yen(p.yen) + '</td></tr>';
+          });
+          h += '</table>';
+        }
+        if (r.planResults && r.planResults.length) {
+          var order2 = { "500円": 1, "1000円": 2, "2000円": 3 };
+          var prs = r.planResults.slice().sort(function (a, b) { return (order2[a.label] || 99) - (order2[b.label] || 99); });
+          h += '<div class="plan-verdicts">';
+          prs.forEach(function (pr) {
+            h += '<div class="plan-verdict"><span class="pv-label">' + pr.label + '予想</span>' +
+              '<span class="pv-result ' + (pr.hit ? "hit" : "miss") + '">' + (pr.hit ? "的中 — 払戻 " + yen(pr.returned || 0) : "不的中") + '</span></div>';
+          });
+          h += '</div>';
+          var main = result1000(r);
+          if (main) h += '<div class="verdict ' + (main.hit ? "hit" : "miss") + '">' +
+            (main.hit ? "1000円予想 的中 — 払戻 " + yen(main.returned || 0) : "1000円予想 不的中") +
+            '<span style="font-size:12px;font-weight:500;color:var(--ink-3)">（集計の回収率は1000円予想ベース）</span></div>';
+        } else {
+          h += '<div class="verdict ' + (r.hit ? "hit" : "miss") + '">' +
+            (r.hit ? "的中 — 払戻 " + yen(r.returned || 0) : "不的中") + '</div>';
+        }
+        return h;
+      }
+
+      function renderRaces() {
+        var day = DAYS[state.day];
+        var venue = day.venues[state.venue];
+        raceListEl.innerHTML = "";
+        venue.races.forEach(function (race) {
+          var k = keyOf(day.id, venue.id, race.r);
+          var status = raceStatus(day.id, venue.id, race);
+          var p = PREDICTIONS[k];
+
+          var card = document.createElement("article");
+          card.className = "race" + (race.grade === "GⅠ" ? " g1" : "") + (state.openKey === k ? " open" : "");
+
+          var nameHtml = race.name
+            ? '<span class="r-name-line"><span class="r-name">' + (race.edition ? race.edition + " " : "") + race.name + '</span><span class="g1-badge">' + race.grade + '</span></span>'
+            : "";
+
+          var head = document.createElement("button");
+          head.type = "button";
+          head.className = "race-head";
+          head.setAttribute("aria-expanded", state.openKey === k ? "true" : "false");
+          head.innerHTML =
+            '<span class="r-no num">' + race.r + '<small>R</small></span>' +
+            '<span class="r-main"><span class="r-line1"><span class="r-time num">' + race.time + '</span>' +
+            '<span class="r-time-label">発走</span></span>' + nameHtml +
+            '<span class="r-cond">' + race.cond + " ・ " + race.course + '</span></span>' +
+            chipHtml(status, race, day.id) +
+            '<span class="chev">▼</span>';
+          head.addEventListener("click", function () {
+            state.openKey = state.openKey === k ? null : k;
+            renderRaces();
+          });
+          card.appendChild(head);
+
+          var body = document.createElement("div");
+          body.className = "race-body";
+          var upd = p && p.updated ? '<span class="upd">（' + p.updated + ' 公開）</span>' : "";
+          var conf = p && p.confidence ? '<span class="conf">自信度 ' + p.confidence + '</span>' : "";
+          body.innerHTML =
+            '<h3 class="sec-title">予想' + upd + conf + '</h3>' + predictionHtml(k, race, day.id) +
+            '<div class="result-sec"><h3 class="sec-title">結果</h3>' + resultHtml(k) + '</div>';
+          card.appendChild(body);
+
+          raceListEl.appendChild(card);
+        });
+      }
+
+      function renderMethod() {
+        if (METHOD.version) {
+          document.getElementById("methodVer").textContent = METHOD.version;
+          document.getElementById("methodBody").innerHTML = '<div class="method-body"></div>';
+          document.querySelector("#methodBody .method-body").textContent = METHOD.body;
+        }
+      }
+
+      function render() { renderTabs(); renderSummary(); renderRaces(); renderMethod(); }
+      render();
+    </script>
+  </body>
+</html>
