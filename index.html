@@ -211,6 +211,28 @@
       .race-body { display: none; border-top: 1px solid var(--line); padding: 14px; }
       .race.open .race-body { display: block; }
 
+      /* ---------- card inner tabs (全頭スコア / 予想 / 結果) ---------- */
+      .card-tabs {
+        display: flex; gap: 4px;
+        background: var(--surface-2); border-radius: 10px; padding: 4px;
+        margin-bottom: 14px;
+      }
+      .card-tab {
+        flex: 1; appearance: none; border: 0; background: transparent; cursor: pointer;
+        font-family: inherit; font-size: 13.5px; font-weight: 700; color: var(--ink-2);
+        border-radius: 7px; padding: 8px 4px; min-height: 36px; white-space: nowrap;
+      }
+      .card-tab[aria-selected="true"] {
+        background: var(--surface); color: var(--turf-deep);
+        box-shadow: 0 1px 3px rgba(20, 35, 22, .14);
+      }
+      .card-panel[hidden] { display: none; }
+      .pred-meta {
+        display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+        margin-bottom: 10px; font-size: 12px; color: var(--ink-3);
+      }
+      .pred-meta .conf { margin-left: 0; }
+
       .sec-title {
         font-size: 12px; font-weight: 700; color: var(--ink-3);
         letter-spacing: .08em; margin: 0 0 8px;
@@ -803,6 +825,8 @@
       })();
 
       var state = { day: initialDay, venue: 0, openKey: null };
+      /* カード内タブの選択状態（レースキーごと・初期値は「予想」） */
+      var cardTabs = {};
 
       function keyOf(dayId, venueId, r) { return dayId + "-" + venueId + "-" + r; }
 
@@ -992,7 +1016,8 @@
         return '<span class="chip">' + fmtTime(pub) + ' 予想公開</span>';
       }
 
-      function predictionHtml(k, race, dayId) {
+      /* 「全頭スコア」タブ：シーズン／バイアスのサマリー＋全頭スコアランキング */
+      function scoreHtml(k, race, dayId) {
         var p = PREDICTIONS[k];
         if (!p) {
           var pub = publishTime(race, dayId);
@@ -1000,9 +1025,9 @@
           var now = new Date();
           var started = now >= toDate(dayId, race.time);
           var planTxt = race.grade === "GⅠ" ? "500円・1000円・2000円予想" : "500円・1000円予想";
-          return '<div class="pending"><span class="big">' + (started ? "結果を掲載予定です" : "予想はまだ公開されていません") + '</span>' +
-            (started ? "レース終了後、結果・配当とプランごとの的中判定をここに掲載します"
-                     : 'このレースの' + planTxt + 'は <span class="pub">発走30分前（' + fmtTime(pub) + '頃）</span> に公開されます（計算は発走75分前・' + fmtTime(calc) + '頃から開始）') +
+          return '<div class="pending"><span class="big">' + (started ? "全頭スコアは掲載されませんでした" : "全頭スコアはまだありません") + '</span>' +
+            (started ? "このレースの全頭スコアは掲載されませんでした"
+                     : 'このレースの' + planTxt + 'とあわせて <span class="pub">発走30分前（' + fmtTime(pub) + '頃）</span> に公開されます（計算は発走75分前・' + fmtTime(calc) + '頃から開始）') +
             '</div>';
         }
         var h = "";
@@ -1034,7 +1059,31 @@
               '<div class="final num">' + fin + '<small> 点</small></div></div></div>';
           });
           h += '</div>';
+        } else {
+          h += '<div class="pending">全頭スコアは掲載されていません</div>';
         }
+        return h;
+      }
+
+      /* 「予想」タブ：印・詳細根拠・自信度・Otogiバッジ・買い目 */
+      function predictionHtml(k, race, dayId) {
+        var p = PREDICTIONS[k];
+        if (!p) {
+          var pub = publishTime(race, dayId);
+          var calc = calcTime(race, dayId);
+          var now = new Date();
+          var started = now >= toDate(dayId, race.time);
+          var planTxt = race.grade === "GⅠ" ? "500円・1000円・2000円予想" : "500円・1000円予想";
+          return '<div class="pending"><span class="big">' + (started ? "結果を掲載予定です" : "予想はまだ公開されていません") + '</span>' +
+            (started ? "レース終了後、結果・配当とプランごとの的中判定を「結果」タブに掲載します"
+                     : 'このレースの' + planTxt + 'は <span class="pub">発走30分前（' + fmtTime(pub) + '頃）</span> に公開されます（計算は発走75分前・' + fmtTime(calc) + '頃から開始）') +
+            '</div>';
+        }
+        var h = "";
+        var upd = p.updated ? '<span>' + p.updated + ' 公開</span>' : "";
+        var conf = p.confidence ? '<span class="conf">自信度 ' + p.confidence + '</span>' : "";
+        var mv = p.methodVer ? '<span class="conf method-badge">Otogi-' + p.methodVer + '</span>' : "";
+        if (upd || conf || mv) h += '<div class="pred-meta">' + upd + conf + mv + '</div>';
         if (p.marks && p.marks.length) {
           h += '<div class="marks">';
           p.marks.forEach(function (m) {
@@ -1075,7 +1124,7 @@
 
       function resultHtml(k) {
         var r = RESULTS[k];
-        if (!r) return '<div class="pending">レース終了後に、着順・配当とプランごとの的中判定（500円／1000円／GⅠは2000円）を掲載します</div>';
+        if (!r) return '<div class="pending"><span class="big">結果はまだありません</span>レース終了後に、着順・配当とプランごとの的中判定（500円／1000円／GⅠは2000円）をここに掲載します</div>';
         var h = "";
         if (r.finish && r.finish.length) {
           h += '<ul class="finish-list">';
@@ -1147,12 +1196,44 @@
 
           var body = document.createElement("div");
           body.className = "race-body";
-          var upd = p && p.updated ? '<span class="upd">（' + p.updated + ' 公開）</span>' : "";
-          var conf = p && p.confidence ? '<span class="conf">自信度 ' + p.confidence + '</span>' : "";
-          var mv = p && p.methodVer ? '<span class="conf method-badge">Otogi-' + p.methodVer + '</span>' : "";
-          body.innerHTML =
-            '<h3 class="sec-title">予想' + upd + conf + mv + '</h3>' + predictionHtml(k, race, day.id) +
-            '<div class="result-sec"><h3 class="sec-title">結果</h3>' + resultHtml(k) + '</div>';
+          var activeTab = cardTabs[k] || "pred";
+          var tabDefs = [
+            { id: "score", label: "全頭スコア", html: scoreHtml(k, race, day.id) },
+            { id: "pred", label: "予想", html: predictionHtml(k, race, day.id) },
+            { id: "result", label: "結果", html: resultHtml(k) }
+          ];
+          var tabsEl = document.createElement("div");
+          tabsEl.className = "card-tabs";
+          tabsEl.setAttribute("role", "tablist");
+          tabsEl.setAttribute("aria-label", "レース詳細");
+          body.appendChild(tabsEl);
+          var panels = {};
+          tabDefs.forEach(function (def) {
+            var panel = document.createElement("div");
+            panel.className = "card-panel";
+            panel.setAttribute("role", "tabpanel");
+            panel.setAttribute("data-panel", def.id);
+            if (def.id !== activeTab) panel.hidden = true;
+            panel.innerHTML = def.html;
+            panels[def.id] = panel;
+            body.appendChild(panel);
+
+            var tabBtn = document.createElement("button");
+            tabBtn.type = "button";
+            tabBtn.className = "card-tab";
+            tabBtn.setAttribute("role", "tab");
+            tabBtn.setAttribute("data-tab", def.id);
+            tabBtn.setAttribute("aria-selected", def.id === activeTab ? "true" : "false");
+            tabBtn.textContent = def.label;
+            tabBtn.addEventListener("click", function () {
+              cardTabs[k] = def.id;
+              tabsEl.querySelectorAll(".card-tab").forEach(function (b) {
+                b.setAttribute("aria-selected", b.getAttribute("data-tab") === def.id ? "true" : "false");
+              });
+              Object.keys(panels).forEach(function (pid) { panels[pid].hidden = pid !== def.id; });
+            });
+            tabsEl.appendChild(tabBtn);
+          });
           card.appendChild(body);
 
           raceListEl.appendChild(card);
