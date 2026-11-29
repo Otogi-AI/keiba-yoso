@@ -1090,7 +1090,7 @@
           body.className = "race-body";
           var upd = p && p.updated ? '<span class="upd">（' + p.updated + ' 公開）</span>' : "";
           var conf = p && p.confidence ? '<span class="conf">自信度 ' + p.confidence + '</span>' : "";
-          var mv = p && p.methodVer ? '<span class="conf method-badge">方法 ' + p.methodVer + '</span>' : "";
+          var mv = p && p.methodVer ? '<span class="conf method-badge">Otogi-' + p.methodVer + '</span>' : "";
           body.innerHTML =
             '<h3 class="sec-title">予想' + upd + conf + mv + '</h3>' + predictionHtml(k, race, day.id) +
             '<div class="result-sec"><h3 class="sec-title">結果</h3>' + resultHtml(k) + '</div>';
