@@ -744,7 +744,16 @@
       };
 
       /* ---------------- 状態 ---------------- */
-      var state = { day: 0, venue: 0, openKey: null };
+      var initialDay = (function () {
+        var now = new Date();
+        var todayLabel = (now.getMonth() + 1) + "/" + now.getDate();
+        for (var i = 0; i < DAYS.length; i++) {
+          if (DAYS[i].label === todayLabel) return i;
+        }
+        return 0;
+      })();
+
+      var state = { day: initialDay, venue: 0, openKey: null };
 
       function keyOf(dayId, venueId, r) { return dayId + "-" + venueId + "-" + r; }
 
