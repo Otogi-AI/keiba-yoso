@@ -397,7 +397,7 @@
           <span>買い目は<b>500円予想・1,000円予想</b>の2プラン</span>
           <span><b>GⅠのみ 2,000円予想</b>も追加</span>
           <span>券種は<b>馬連・馬単・三連複</b>中心</span>
-          <span>予想方法 <b>v1.2（全頭スコア＋季節係数）</b> 適用中</span>
+          <span>予想方法 <b>v1.3（全頭スコア＋季節係数、ワイド復活）</b> 適用中</span>
           <span>結果と的中判定も<b>プランごと</b>にレース後に掲載</span>
           <span>表示は<b>その週の分だけ</b>。前週の予想は残さず、<b>金曜18:00</b>に翌週分へ切り替え</span>
         </div>
@@ -1246,7 +1246,7 @@
         });
       }
 
-      var methodOpen = 1; /* 開いている予想方法タブの番号。初期表示は v1.2（現行適用中）を開く。null は全閉 */
+      var methodOpen = 0; /* 開いている予想方法タブの番号。初期表示は v1.3（現行適用中）を開く。null は全閉 */
       function renderMethod() {
         if (!METHODS.length) return;
         document.getElementById("methodVer").textContent = (methodOpen != null && METHODS[methodOpen]) ? METHODS[methodOpen].badge : METHODS[0].badge;
