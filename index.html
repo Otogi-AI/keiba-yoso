@@ -1800,7 +1800,58 @@
       };
 
       /* 結果：レース後に順次追加（planResults でプランごとに判定。集計は1000円のみ） */
-      var RESULTS = {};
+      var RESULTS = {
+        "1212-H-1": {
+          finish: [
+            {pos:1, num:13, name:"イーサンマリーン"},
+            {pos:2, num:1, name:"ベルコート"},
+            {pos:3, num:12, name:"ヒノトリ"},
+            {pos:4, num:9, name:"クオーレサンライズ"},
+            {pos:5, num:5, name:"ナムラサフラン"}
+          ],
+          payouts: [
+            {type:"単勝", detail:"13", yen:800},
+            {type:"複勝", detail:"13", yen:210},
+            {type:"複勝", detail:"1", yen:130},
+            {type:"複勝", detail:"12", yen:1350},
+            {type:"馬連", detail:"1-13", yen:1050},
+            {type:"ワイド", detail:"1-13", yen:440},
+            {type:"ワイド", detail:"12-13", yen:3550},
+            {type:"ワイド", detail:"1-12", yen:1990},
+            {type:"三連複", detail:"1-12-13", yen:14720}
+          ],
+          hit:false, returned:0,
+          planResults: [
+            {label:"500円", hit:false, returned:0},
+            {label:"1000円", hit:false, returned:0}
+          ]
+        },
+        "1212-N-1": {
+          finish: [
+            {pos:1, num:12, name:"ペアレンツハート"},
+            {pos:2, num:3, name:"ウォークレイズ"},
+            {pos:3, num:15, name:"アオイスミレ"},
+            {pos:4, num:16, name:"オラパ"},
+            {pos:5, num:8, name:"ムードメーカー"}
+          ],
+          payouts: [
+            {type:"単勝", detail:"12", yen:490},
+            {type:"複勝", detail:"12", yen:490},
+            {type:"複勝", detail:"3", yen:1360},
+            {type:"複勝", detail:"15", yen:830},
+            {type:"馬連", detail:"3-12", yen:7180},
+            {type:"ワイド", detail:"3-12", yen:1570},
+            {type:"ワイド", detail:"12-15", yen:970},
+            {type:"ワイド", detail:"3-15", yen:2740},
+            {type:"三連複", detail:"3-12-15", yen:18410}
+          ],
+          hit:false, returned:0,
+          planResults: [
+            {label:"500円", hit:false, returned:0},
+            {label:"1000円", hit:false, returned:0}
+          ]
+        }
+      };
 
       /* ---------------- 状態 ---------------- */
       var initialDay = (function () {
